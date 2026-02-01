@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Aircraft Summary</title>
+
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.2/css/bootstrap.min.css}">
+    <script th:src="@{/webjars/chartjs/4.4.0/dist/chart.umd.js}"></script>
+
+    <style>
+        :root{
+          --glass: rgba(17, 25, 40, 0.55);
+          --stroke: rgba(255,255,255,.10);
+          --txt: rgba(255,255,255,.92);
+          --muted: rgba(255,255,255,.62);
+          --bg0: #070b14;
+          --bg1: #0b1220;
+          --excelGrid: rgba(255,255,255,.10);
+        }
+
+        body{
+          min-height:100vh;
+          color: var(--txt);
+          background:
+            radial-gradient(1000px 600px at 30% 10%, rgba(34,211,238,.10), transparent 60%),
+            radial-gradient(900px 500px at 80% 40%, rgba(59,130,246,.10), transparent 55%),
+            linear-gradient(180deg, var(--bg1) 0%, var(--bg0) 100%);
+        }
+
+        .topbar{
+          position: sticky; top:0; z-index: 10;
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+          background: rgba(7, 11, 20, .55);
+          border-bottom: 1px solid var(--stroke);
+        }
+
+        .glass-card{
+          background: var(--glass);
+          border: 1px solid var(--stroke);
+          box-shadow: 0 18px 50px rgba(0,0,0,.35);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+        }
+
+        .muted{ color: var(--muted); }
+
+        .badge-soft{
+          border: 1px solid var(--stroke);
+          background: rgba(255,255,255,.06);
+          color: rgba(255,255,255,.86);
+        }
+
+        .pill{
+          font-size: 11px;
+          padding: 2px 10px;
+          border-radius: 999px;
+          border: 1px solid var(--stroke);
+          background: rgba(255,255,255,.06);
+          white-space: nowrap;
+        }
+
+        /* ===== Tabla compacta estilo Excel ===== */
+        .table-wrap{
+          overflow-x: auto;
+          border-radius: 14px;
+        }
+
+        .table-excel{
+          --bs-table-bg: transparent;
+          --bs-table-color: rgba(255,255,255,.92);
+          margin-bottom: 0;
+          border-collapse: separate;
+          border-spacing: 0;
+          min-width: 1120px;
+          font-size: 12px;
+        }
+
+        .table-excel thead th{
+          border: 1px solid rgba(0,0,0,.35);
+          font-size: 10px;
+          text-transform: uppercase;
+          letter-spacing: .07em;
+          padding: 8px 8px;
+          vertical-align: middle;
+          text-align: center;
+          white-space: normal;
+          line-height: 1.15;
+        }
+
+        .table-excel tbody td{
+          border-top: 1px solid var(--excelGrid) !important;
+          border-left: 1px solid var(--excelGrid) !important;
+          padding: 8px 8px;
+          color: rgba(255,255,255,.90);
+          vertical-align: middle;
+          background: rgba(0,0,0,.05);
+          white-space: nowrap;
+        }
+
+        .table-excel tbody td:last-child{
+          border-right: 1px solid var(--excelGrid) !important;
+        }
+        .table-excel tbody tr:last-child td{
+          border-bottom: 1px solid var(--excelGrid) !important;
+        }
+        .table-excel tbody tr:hover td{
+          background: rgba(255,255,255,.03);
+        }
+
+        /* Header de estados por color */
+        .th-status{
+          border-radius: 8px;
+          font-weight: 900;
+          border: 1px solid rgba(0,0,0,.35);
+          color: rgba(0,0,0,.88);
+        }
+        .th-notclosed{ background: #ff0000; }
+        .th-open{     background: #ff9900; }
+        .th-smbc{     background: #ffff00; }
+        .th-latam{    background: #5b8cff; color:#0b1220; }
+        .th-await{    background: #ff4dff; }
+        .th-eolcheck{ background: #ffd966; }
+        .th-eol{      background: #7f00ff; color:#fff; }
+        .th-closed{   background: #00b050; }
+
+        /* Workgroup columna */
+        .wg-cell{
+          font-weight: 700;
+          text-align: left !important;
+          min-width: 240px;
+          white-space: nowrap;
+        }
+        .wg-link{ color: rgba(255,255,255,.92); text-decoration: none; }
+        .wg-link:hover{ text-decoration: underline; }
+
+        /* Indicador de color en celdas */
+        .state-indicator{
+          position: relative;
+          padding-left: 14px !important;
+        }
+        .state-indicator::before{
+          content:"";
+          position:absolute;
+          left:4px;
+          top:6px;
+          bottom:6px;
+          width:4px;
+          border-radius: 4px;
+          opacity: .95;
+        }
+        .si-notclosed::before{ background:#ff0000; }
+        .si-open::before{ background:#ff9900; }
+        .si-smbc::before{ background:#ffff00; }
+        .si-latam::before{ background:#5b8cff; }
+        .si-await::before{ background:#ff4dff; }
+        .si-eolcheck::before{ background:#ffd966; }
+        .si-eol::before{ background:#7f00ff; }
+        .si-closed::before{ background:#00b050; }
+
+        /* Panel derecho compacto */
+        .aircraft-box{
+          border: 1px solid rgba(0,0,0,.35);
+          background: rgba(2,6,23,.40);
+          border-radius: 12px;
+          overflow: hidden;
+        }
+        .aircraft-box .head{
+          display:flex;
+          align-items:center;
+          justify-content:space-between;
+          padding: 8px 10px;
+          background: rgba(2,6,23,.55);
+          border-bottom: 1px solid var(--excelGrid);
+          font-weight: 800;
+          letter-spacing: .06em;
+          text-transform: uppercase;
+          font-size: 11px;
+        }
+        .aircraft-grid{
+          width: 100%;
+          border-collapse: collapse;
+        }
+        .aircraft-grid td{
+          border-top: 1px solid var(--excelGrid);
+          padding: 6px 10px;
+          font-size: 11px;
+        }
+        .aircraft-grid td:first-child{
+          color: rgba(255,255,255,.72);
+          text-transform: uppercase;
+          letter-spacing: .06em;
+          font-size: 10px;
+          width: 55%;
+        }
+        .aircraft-grid td:last-child{
+          font-weight: 700;
+          text-align: right;
+        }
+
+        /* ===== SUMMARY (mejorado) ===== */
+        .summary-card{
+          border: 1px solid rgba(0,0,0,.30);
+          background: linear-gradient(180deg, rgba(2,6,23,.42), rgba(2,6,23,.28));
+          border-radius: 14px;
+          padding: 12px;
+          width: 100%;
+        }
+
+        .summary-title{
+          font-weight: 900;
+          letter-spacing: .08em;
+          text-transform: uppercase;
+          font-size: 12px;
+          margin-bottom: 10px;
+          color: rgba(255,255,255,.88);
+          display:flex;
+          align-items:center;
+          justify-content:space-between;
+          gap: 10px;
+        }
+
+        .summary-sub{
+          color: rgba(255,255,255,.62);
+          font-size: 11px;
+          margin-top: -6px;
+          margin-bottom: 10px;
+        }
+
+        .pill-closed{
+          font-size: 11px;
+          padding: 2px 10px;
+          border-radius: 999px;
+          border: 1px solid rgba(255,255,255,.12);
+          background: rgba(255,255,255,.06);
+          white-space: nowrap;
+          color: rgba(255,255,255,.86);
+        }
+
+        .soft-progress{
+          height: 10px;
+          background: rgba(255,255,255,.08);
+          border-radius: 999px;
+          overflow: hidden;
+          border: 1px solid rgba(255,255,255,.10);
+        }
+        .soft-progress > div{
+          height: 100%;
+          border-radius: 999px;
+          background: rgba(0,176,80,.75);
+        }
+
+        .state-grid{
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 8px;
+          margin-top: 8px;
+        }
+        @media (min-width: 768px){
+          .state-grid{ grid-template-columns: 1fr 1fr; }
+        }
+
+        .state-row{
+          display: grid;
+          grid-template-columns: 1fr 64px;
+          border: 1px solid rgba(255,255,255,.10);
+          border-radius: 12px;
+          overflow: hidden;
+          background: rgba(255,255,255,.03);
+          box-shadow: 0 10px 30px rgba(0,0,0,.18);
+        }
+
+        .state-label{
+          padding: 7px 10px;
+          font-weight: 900;
+          text-transform: uppercase;
+          letter-spacing: .06em;
+          font-size: 10px;
+          color: rgba(0,0,0,.88);
+          display:flex;
+          align-items:center;
+          gap: 8px;
+        }
+
+        .state-label::before{
+          content:"";
+          width: 8px; height: 8px;
+          border-radius: 999px;
+          background: rgba(0,0,0,.25);
+          box-shadow: inset 0 0 0 1px rgba(0,0,0,.20);
+        }
+
+        .state-val{
+          padding: 7px 10px;
+          background: rgba(255,255,255,.06);
+          color: rgba(255,255,255,.92);
+          text-align: right;
+          font-weight: 900;
+          font-size: 12px;
+        }
+
+        /* Colores de labels (los tuyos) */
+        .lbl-notclosed{ background:#ff0000; }
+        .lbl-open{ background:#ff9900; }
+        .lbl-smbc{ background:#ffff00; }
+        .lbl-latam{ background:#5b8cff; color:#0b1220; }
+        .lbl-await{ background:#ff4dff; }
+        .lbl-eolcheck{ background:#ffd966; }
+        .lbl-eol{ background:#7f00ff; color:#fff; }
+        .lbl-closed{ background:#00b050; }
+
+        .chart-box{
+          height: 220px;
+          margin-top: 12px;
+          border-radius: 14px;
+          border: 1px solid rgba(255,255,255,.10);
+          background: rgba(255,255,255,.03);
+          padding: 10px;
+        }
+        .chart-box canvas{ width:100% !important; height:100% !important; }
+
+    </style>
+</head>
+
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+    <div class="container-fluid py-2">
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+                <a class="text-decoration-none text-white-50" th:href="@{/aircraft}">←</a>
+                <div class="fw-bold" th:text="'MSN ' + ${aircraft.msn}">MSN</div>
+                <span class="badge badge-soft rounded-pill" th:text="${aircraft.currentRegistry} ?: '—'">REG</span>
+            </div>
+
+            <div class="muted small">
+                <span th:text="${aircraft.aircraftType} ?: '—'">A320</span> •
+                <span th:text="${aircraft.lessee} ?: '—'">Airline</span> •
+                <span th:text="${#temporals.format(#temporals.createNow(), 'dd-MMM-yy')}">date</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid py-4">
+
+    <div class="text-center mb-3">
+        <div class="fw-bold" style="letter-spacing:.08em;">SUMMARY PROGRESS</div>
+        <div class="muted small" style="letter-spacing:.06em;">Records Discrepancies</div>
+
+        <form th:if="${meRole != null and meRole.name() == 'SOENAS_ADMIN'}"
+              th:action="@{/aircraft/{msn}/close(msn=${aircraft.msn})}"
+              method="post">
+            <input type="hidden" th:if="${_csrf != null}"
+                   th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+            <button class="btn btn-sm btn-danger" th:disabled="${aircraft.closed}">
+                Close Project
+            </button>
+        </form>
+
+        <div class="small muted" th:if="${aircraft.closed}">
+            Closed by <b th:text="${aircraft.closedBy.username}"></b>
+            on <span th:text="${#temporals.format(aircraft.closedAt,'dd-MMM-yy HH:mm')}"></span>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- TABLE -->
+        <div class="col-xxl-8 col-lg-12">
+            <div class="glass-card rounded-4 p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="fw-semibold"
+                         th:text="'SUMMARY PROGRESS OF MSN ' + ${aircraft.msn} + ' (Registry: ' + (${aircraft.currentRegistry} ?: '—') + ')'">
+                        SUMMARY
+                    </div>
+                    <div class="pill muted" th:text="${#temporals.format(#temporals.createNow(), 'dd-MMM-yy')}">date</div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="table table-sm table-excel align-middle">
+                        <thead>
+                        <tr>
+                            <th class="wg-cell">Work Group</th>
+                            <th class="th-status th-notclosed">NOT<br>CLOSED</th>
+                            <th class="th-status th-open">OPEN</th>
+                            <th class="th-status th-smbc">SMBC<br>TO REVIEW</th>
+                            <th class="th-status th-latam">LATAM<br>TO REVIEW</th>
+                            <th class="th-status th-await">AWAITING<br>FINAL H/C</th>
+                            <th class="th-status th-eolcheck">TO BE PERFORMED<br>EOL CHECK</th>
+                            <th class="th-status th-eol">END OF<br>LEASE</th>
+                            <th class="th-status th-closed">CLOSED</th>
+                            <th style="background: rgba(2,6,23,.55); color: rgba(255,255,255,.9); border:1px solid rgba(0,0,0,.35); font-weight:900;">
+                                %<br>CLOSED
+                            </th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        <tr th:each="r : ${rows}" th:classappend="${r.groupNumber == 0} ? 'fw-bold' : ''">
+                            <td class="wg-cell">
+                                <span th:if="${r.groupNumber == 0}" th:text="${r.groupName}">TOTAL</span>
+                                <a th:if="${r.groupNumber != 0}"
+                                   class="wg-link"
+                                   th:href="@{'/aircraft/' + ${aircraft.msn} + '/groups/' + ${r.groupNumber}}"
+                                   th:text="${r.groupNumber} + '-' + ${r.groupName}">
+                                    1-Physical
+                                </a>
+                            </td>
+
+                            <td class="text-center state-indicator si-notclosed"
+                                th:text="${r.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).NOT_CLOSED]}"></td>
+                            <td class="text-center state-indicator si-open"
+                                th:text="${r.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).OPEN]}"></td>
+                            <td class="text-center state-indicator si-smbc"
+                                th:text="${r.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).SMBC_TO_REVIEW]}"></td>
+                            <td class="text-center state-indicator si-latam"
+                                th:text="${r.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).LATAM_TO_REVIEW]}"></td>
+                            <td class="text-center state-indicator si-await"
+                                th:text="${r.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).AWAITING_FINAL_HOURS_AND_CYCLES]}"></td>
+                            <td class="text-center state-indicator si-eolcheck"
+                                th:text="${r.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).TO_BE_PERFORMED_DURING_EOL_CHECK]}"></td>
+                            <td class="text-center state-indicator si-eol"
+                                th:text="${r.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).END_OF_LEASE]}"></td>
+                            <td class="text-center state-indicator si-closed"
+                                th:text="${r.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).CLOSED]}"></td>
+
+                            <td class="text-center">
+                <span class="pill"
+                      th:with="p=${r.percentClosed}"
+                      th:style="${p}==100 ? 'color:#34d399;border-color:rgba(52,211,153,.35);background:rgba(16,185,129,.12)' :
+                                (${p}>=50 ? 'color:#fbbf24;border-color:rgba(251,191,36,.35);background:rgba(245,158,11,.12)' :
+                                           'color:#f87171;border-color:rgba(248,113,113,.35);background:rgba(239,68,68,.10)')"
+                      th:text="${#numbers.formatDecimal(p, 1, 0)} + '%'">
+                  0%
+                </span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div class="col-xxl-4 col-lg-12">
+            <div class="row g-3">
+                <!-- AIRCRAFT DATA -->
+                <div class="col-md-6">
+                    <div class="aircraft-box">
+                        <div class="head">
+                            <span>AIRCRAFT DATA</span>
+                            <span class="badge badge-soft rounded-pill" th:text="${aircraft.aircraftType} ?: '—'">A320</span>
+                        </div>
+                        <table class="aircraft-grid">
+                            <tr><td>MSN</td><td th:text="${aircraft.msn}">6819</td></tr>
+                            <tr><td>CURRENT REGISTRY</td><td th:text="${aircraft.currentRegistry} ?: '—'">VT-IKN</td></tr>
+                            <tr><td>FUTURE REGISTRY</td><td th:text="${aircraft.futureRegistry} ?: '—'">—</td></tr>
+                            <tr><td>TSN</td><td th:text="${aircraft.tsn} ?: '—'">—</td></tr>
+                            <tr><td>CSN</td><td th:text="${aircraft.csn} ?: '—'">—</td></tr>
+                            <tr><td>DOM</td><td th:text="${aircraft.dom} ?: '—'">—</td></tr>
+                            <tr><td>LESSOR</td><td th:text="${aircraft.lessor} ?: '—'">—</td></tr>
+                            <tr><td>LESSEE</td><td th:text="${aircraft.lessee} ?: '—'">—</td></tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SUMMARY -->
+                <div class="col-md-6">
+                    <div class="summary-card"
+                         th:with="
+                 notClosed=${totalRow != null ? totalRow.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).NOT_CLOSED] : 0},
+                 open=${totalRow != null ? totalRow.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).OPEN] : 0},
+                 smbc=${totalRow != null ? totalRow.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).SMBC_TO_REVIEW] : 0},
+                 latam=${totalRow != null ? totalRow.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).LATAM_TO_REVIEW] : 0},
+                 awaiting=${totalRow != null ? totalRow.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).AWAITING_FINAL_HOURS_AND_CYCLES] : 0},
+                 eolCheck=${totalRow != null ? totalRow.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).TO_BE_PERFORMED_DURING_EOL_CHECK] : 0},
+                 eol=${totalRow != null ? totalRow.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).END_OF_LEASE] : 0},
+                 closed=${totalRow != null ? totalRow.counts[T(com.soenas.aircraft.inspection.model.OilItemStatus).CLOSED] : 0},
+                 pct=${totalRow != null ? totalRow.percentClosed : 0}
+               ">
+
+                        <div class="summary-title">
+                            <span>SUMMARY</span>
+                            <span class="pill-closed" th:text="${#numbers.formatDecimal(pct, 1, 0)} + '% CLOSED'">0% CLOSED</span>
+                        </div>
+
+                        <div class="summary-sub">Global distribution by states</div>
+
+                        <div class="soft-progress mb-2" aria-label="Closed progress">
+                            <div th:style="'width:' + ${pct} + '%;'"></div>
+                        </div>
+
+                        <div class="state-grid">
+                            <div class="state-row"><div class="state-label lbl-notclosed">NOT CLOSED</div><div class="state-val" th:text="${notClosed}">0</div></div>
+                            <div class="state-row"><div class="state-label lbl-open">OPEN</div><div class="state-val" th:text="${open}">0</div></div>
+
+                            <div class="state-row"><div class="state-label lbl-smbc">SMBC TO REVIEW</div><div class="state-val" th:text="${smbc}">0</div></div>
+                            <div class="state-row"><div class="state-label lbl-latam">LATAM TO REVIEW</div><div class="state-val" th:text="${latam}">0</div></div>
+
+                            <div class="state-row"><div class="state-label lbl-await">AWAITING FINAL H/C</div><div class="state-val" th:text="${awaiting}">0</div></div>
+                            <div class="state-row"><div class="state-label lbl-eolcheck">TO BE PERFORMED EOL CHECK</div><div class="state-val" th:text="${eolCheck}">0</div></div>
+
+                            <div class="state-row"><div class="state-label lbl-eol">END OF LEASE</div><div class="state-val" th:text="${eol}">0</div></div>
+                            <div class="state-row"><div class="state-label lbl-closed">CLOSED</div><div class="state-val" th:text="${closed}">0</div></div>
+                        </div>
+
+
+
+                        <div class="muted small mt-2">
+                            Tip: the chart hides statuses with 0 items.
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const labels = /*[[${totals.![status]}]]*/ [];
+    const values = /*[[${totals.![total]}]]*/ [];
+
+    function colorForStatus(lbl){
+      const s = (lbl || '').toString().toUpperCase().trim();
+      if (s.includes('NOT_CLOSED') || s.includes('NOT CLOSED')) return '#ff0000';
+      if (s === 'OPEN' || s.includes(' OPEN')) return '#ff9900';
+      if (s.includes('SMBC')) return '#ffff00';
+      if (s.includes('LATAM')) return '#5b8cff';
+      if (s.includes('AWAITING')) return '#ff4dff';
+      if (s.includes('EOL CHECK') || s.includes('DURING') || s.includes('TO_BE_PERFORMED')) return '#ffd966';
+      if (s.includes('END_OF_LEASE') || s.includes('END OF LEASE')) return '#7f00ff';
+      if (s === 'CLOSED' || s.includes('CLOSED')) return '#00b050';
+      return 'rgba(148,163,184,.9)';
+    }
+
+    const ctx = document.getElementById('statusChart');
+    if (ctx && Array.isArray(labels) && Array.isArray(values) && labels.length === values.length) {
+      const zipped = labels.map((l,i)=>({l, v: Number(values[i] ?? 0)})).filter(x => x.v > 0);
+      const L = zipped.map(x => x.l);
+      const V = zipped.map(x => x.v);
+      const C = L.map(colorForStatus);
+
+      if (L.length > 0) {
+        new Chart(ctx, {
+          type: 'doughnut',
+          data: { labels: L, datasets: [{ data: V, backgroundColor: C, borderWidth: 0 }] },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              tooltip: {
+                callbacks: {
+                  label: (context) => {
+                    const val = Number(context.raw || 0);
+                    const total = context.dataset.data.reduce((a,b)=>a+Number(b||0), 0);
+                    const pct = total > 0 ? (val * 100 / total) : 0;
+                    return `${context.label}: ${val} (${pct.toFixed(1)}%)`;
+                  }
+                }
+              },
+              legend: {
+                position: (window.innerWidth >= 1400 ? 'right' : 'bottom'),
+                labels: { color: 'rgba(255,255,255,.80)', boxWidth: 12 }
+              }
+            },
+            cutout: '62%'
+          }
+        });
+      }
+    }
+    /*]]>*/
+</script>
+
+</body>
+</html>

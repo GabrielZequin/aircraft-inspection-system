@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Work Group Detail</title>
+
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.2/css/bootstrap.min.css}">
+    <script th:src="@{/webjars/chartjs/4.4.0/dist/chart.umd.js}"></script>
+
+    <style>
+    :root{
+    --glass: rgba(17, 25, 40, 0.55);
+    --stroke: rgba(255,255,255,.10);
+    --txt: rgba(255,255,255,.92);
+    --muted: rgba(255,255,255,.62);
+    --bg0: #070b14;
+    --bg1: #0b1220;
+    --excelGrid: rgba(255,255,255,.10);
+    }
+
+    body{
+    min-height:100vh;
+    color: var(--txt);
+    background:
+    radial-gradient(1000px 600px at 30% 10%, rgba(34,211,238,.10), transparent 60%),
+    radial-gradient(900px 500px at 80% 40%, rgba(59,130,246,.10), transparent 55%),
+    linear-gradient(180deg, var(--bg1) 0%, var(--bg0) 100%);
+    }
+
+    .topbar{
+    position: sticky; top:0; z-index: 10;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: rgba(7, 11, 20, .55);
+    border-bottom: 1px solid var(--stroke);
+    }
+
+    .glass-card{
+    background: var(--glass);
+    border: 1px solid var(--stroke);
+    box-shadow: 0 18px 50px rgba(0,0,0,.35);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    }
+
+    .muted{ color: var(--muted); }
+
+    .badge-soft{
+    border: 1px solid var(--stroke);
+    background: rgba(255,255,255,.06);
+    color: rgba(255,255,255,.86);
+    }
+
+    .pill{
+    font-size: 11px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--stroke);
+    background: rgba(255,255,255,.06);
+    white-space: nowrap;
+    }
+
+    /* Tabla tipo planilla */
+    .table-excel{
+    --bs-table-bg: transparent;
+    --bs-table-color: rgba(255,255,255,.92);
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    }
+    .table-excel thead th{
+    border: 1px solid rgba(0,0,0,.35);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    padding: 10px 10px;
+    vertical-align: middle;
+    white-space: nowrap;
+    text-align: center;
+    background: rgba(2,6,23,.55);
+    color: rgba(255,255,255,.90);
+    }
+    .table-excel tbody td{
+    border-top: 1px solid var(--excelGrid) !important;
+    border-left: 1px solid var(--excelGrid) !important;
+    padding: 10px 10px;
+    color: rgba(255,255,255,.92);
+    vertical-align: middle;
+    background: rgba(0,0,0,.05);
+    }
+    .table-excel tbody td:last-child{
+    border-right: 1px solid var(--excelGrid) !important;
+    }
+    .table-excel tbody tr:last-child td{
+    border-bottom: 1px solid var(--excelGrid) !important;
+    }
+    .table-excel tbody tr:hover td{
+    background: rgba(255,255,255,.03);
+    }
+
+    /* Estado en la tabla (columna izquierda coloreada) */
+    .status-cell{
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    font-size: 11px;
+    color: rgba(0,0,0,.88);
+    border-right: 1px solid rgba(0,0,0,.35) !important;
+    }
+    .st-notclosed{ background:#ff0000; }
+    .st-open{ background:#ff9900; }
+    .st-smbc{ background:#ffff00; }
+    .st-latam{ background:#5b8cff; color:#0b1220; }
+    .st-await{ background:#ff4dff; }
+    .st-eolcheck{ background:#ffd966; }
+    .st-eol{ background:#7f00ff; color:#fff; }
+    .st-closed{ background:#00b050; }
+
+    .summary-card{
+    border: 1px solid rgba(0,0,0,.35);
+    background: rgba(2,6,23,.35);
+    border-radius: 12px;
+    padding: 14px;
+    }
+    .summary-title{
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    font-size: 12px;
+    margin-bottom: 10px;
+    color: rgba(255,255,255,.88);
+    }
+
+    .form-control, .form-select{
+    background: rgba(255,255,255,.06);
+    border: 1px solid var(--stroke);
+    color: rgba(255,255,255,.92);
+    }
+    .form-control::placeholder{ color: rgba(255,255,255,.45); }
+    .form-select option{ color: #0b1220; }
+
+    .table-xwrap{
+    overflow-x: auto;
+    overflow-y: visible;
+    position: relative;
+
+    scrollbar-width: none; /* Firefox */
+    }
+    .table-xwrap::-webkit-scrollbar{
+    height: 0; /* Chrome/Edge */
+    }
+
+
+    /* Barra flotante */
+    .floating-xrange{
+    position: fixed;
+    bottom: 18px;
+    z-index: 9999;
+    display: none;
+
+    height: 14px;
+    padding: 0;
+    margin: 0;
+
+    background: rgba(7,11,20,.75);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 10px;
+    backdrop-filter: blur(6px);
+
+    -webkit-appearance: none;
+    appearance: none;
+    }
+    .floating-xrange::-webkit-slider-runnable-track{
+    height: 8px;
+    background: rgba(255,255,255,.10);
+    border-radius: 999px;
+    }
+    .floating-xrange::-moz-range-track{
+    height: 8px;
+    background: rgba(255,255,255,.10);
+    border-radius: 999px;
+    }
+    .floating-xrange::-webkit-slider-thumb{
+    -webkit-appearance: none;
+    appearance: none;
+    width: 54px;
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.28);
+    border: 1px solid rgba(255,255,255,.22);
+    margin-top: -2px;
+    }
+    .floating-xrange::-moz-range-thumb{
+    width: 54px;
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.28);
+    border: 1px solid rgba(255,255,255,.22);
+    }
+
+    .status-pill{
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    font-size: 11px;
+    color: rgba(0,0,0,.88);
+    }
+    .status-pill.st-latam{ color:#0b1220; }
+    .status-pill.st-eol{ color:#fff; }
+
+    /* Status table: más angosta y pegada a la izquierda */
+    .records-table{
+    max-width: 420px;
+    margin: 0;
+    }
+
+    /* Send buttons: angostos + sin full width */
+    .btn-send{
+    padding: 4px 10px;
+    font-size: 11px;
+    border-radius: 6px;
+    width: 86px;
+    align-self: flex-end;
+    }
+    /* Barra horizontal sticky (arriba de la tabla) */
+    .sticky-xbar{
+    position: sticky;
+    top: 64px;               /* ajustá si tu topbar ocupa más/menos */
+    z-index: 20;
+    height: 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    background: rgba(7,11,20,.55);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 10px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+
+    margin-bottom: 10px;
+
+    scrollbar-width: thin;   /* Firefox */
+    }
+
+    /* el “contenido” que le da ancho de scroll */
+    .sticky-xinner{
+    height: 1px;
+    }
+
+    /* scrollbar visible pero discreto (Chrome/Edge) */
+    .sticky-xbar::-webkit-scrollbar{
+    height: 10px;
+    }
+    .sticky-xbar::-webkit-scrollbar-thumb{
+    background: rgba(255,255,255,.22);
+    border-radius: 999px;
+    }
+    .sticky-xbar::-webkit-scrollbar-track{
+    background: rgba(255,255,255,.08);
+    border-radius: 999px;
+    }
+    /* contenedor general */
+    .table-xwrap-outer{
+    position: relative;
+    }
+
+    /* Barra horizontal visible */
+    .sticky-xbar{
+    height: 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    background: rgba(7,11,20,.55);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 10px;
+    backdrop-filter: blur(10px);
+
+    margin-bottom: 6px; /* espacio entre barra y tabla */
+    }
+
+    /* contenido que genera ancho */
+    .sticky-xinner{
+    height: 1px;
+    }
+
+    /* Scroll real de la tabla */
+    .table-xwrap{
+    overflow-x: auto;
+    overflow-y: visible;
+    position: relative;
+
+    scrollbar-width: none;
+    }
+    .table-xwrap::-webkit-scrollbar{
+    height: 0;
+    }
+
+    /* Scrollbar visual */
+    .sticky-xbar::-webkit-scrollbar{
+    height: 10px;
+    }
+    .sticky-xbar::-webkit-scrollbar-thumb{
+    background: rgba(255,255,255,.25);
+    border-radius: 999px;
+    }
+    .sticky-xbar::-webkit-scrollbar-track{
+    background: rgba(255,255,255,.08);
+    border-radius: 999px;
+    }
+    </style>
+
+</head>
+
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+    <div class="container-fluid py-2">
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+                <a class="text-decoration-none text-white-50"
+                   th:href="@{'/aircraft/' + ${msn}}">←</a>
+
+                <div class="fw-bold" th:text="'MSN ' + ${msn}">MSN</div>
+
+                <span class="badge badge-soft rounded-pill"
+                      th:text="${aircraft != null and aircraft.currentRegistry != null ? aircraft.currentRegistry : '—'}">REG</span>
+
+                <span class="pill"
+                      th:text="${group != null ? ('WG ' + group.number + ' - ' + group.name) : ('WG ' + groupNumber)}">
+                    WG
+                </span>
+            </div>
+
+            <a class="btn btn-sm border-0 badge-soft"
+               th:href="@{'/aircraft/' + ${msn}}">
+                Back to Summary
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid py-4">
+
+    <div class="text-center mb-3">
+        <div class="fw-bold" style="letter-spacing:.08em;"
+             th:text="${group != null ? ('WORK GROUP ' + group.number + ' - ' + group.name) : ('WORK GROUP ' + groupNumber)}">
+            WORK GROUP
+        </div>
+
+        <div class="muted small" style="letter-spacing:.06em;">
+            Status Summary •
+            <span th:text="${aircraft != null and aircraft.aircraftType != null ? aircraft.aircraftType : '—'}">—</span> •
+            <span th:text="${aircraft != null and aircraft.lessee != null ? aircraft.lessee : '—'}">—</span>
+        </div>
+    </div>
+
+    <!-- Selector de OIL + botón crear -->
+    <div class="d-flex flex-wrap gap-2 justify-content-center mb-3" th:if="${oils != null}">
+        <div class="pill muted">
+            OIL:
+            <span th:text="${sequence != null ? sequence : '—'}">—</span>
+        </div>
+
+        <div class="d-flex gap-2 align-items-center" th:if="${oils != null and !oils.isEmpty()}">
+            <select class="form-select form-select-sm" style="min-width: 140px;"
+                    onchange="if(this.value) window.location.href=this.value;">
+                <option value="" th:text="'Select OIL'">Select OIL</option>
+                <option th:each="o : ${oils}"
+                        th:value="@{'/aircraft/' + ${msn} + '/groups/' + ${groupNumber} + '/oil/' + ${o.sequence}}"
+                        th:selected="${sequence != null and o.sequence == sequence}"
+                        th:text="${groupNumber + '.' + o.sequence}">
+                    1.1
+                </option>
+            </select>
+        </div>
+
+        <form th:action="@{'/aircraft/' + ${msn} + '/groups/' + ${groupNumber} + '/oil/new'}"
+              method="post" class="d-inline">
+            <input type="hidden" name="initialItems" value="10"/>
+            <button type="submit" class="btn btn-sm btn-primary">
+                + New OIL
+            </button>
+        </form>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12">
+            <div class="glass-card rounded-4 p-3">
+
+                <!-- RECORDS DISCREPANCIES -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="fw-semibold">Records Discrepancies</div>
+                    <div class="pill muted" th:text="${#temporals.format(#temporals.createNow(), 'dd-MMM-yy')}">date</div>
+                </div>
+
+                <!-- Status a la izquierda + filtro a la derecha -->
+                <div class="row g-3 align-items-start">
+                    <!-- Status table -->
+                    <div class="col-12 col-lg-5">
+                        <div class="table-responsive records-table">
+                            <table class="table table-sm table-excel align-middle">
+                                <thead>
+                                <tr>
+                                    <th style="text-align:left; min-width: 260px;">Status</th>
+                                    <th style="width: 160px;">Total</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:if="${statusCounts == null}">
+                                    <td class="muted" colspan="2">No data</td>
+                                </tr>
+
+                                <tr th:each="e : ${statusCounts}" th:if="${statusCounts != null}">
+                                    <td class="status-cell">
+                                        <div class="status-pill"
+                                             th:text="${e.key}"
+                                             th:classappend="
+                                                ${#strings.containsIgnoreCase(e.key,'NOT_CLOSED')} ? ' st-notclosed' :
+                                                (${#strings.equalsIgnoreCase(e.key,'OPEN')} ? ' st-open' :
+                                                (${#strings.containsIgnoreCase(e.key,'SMBC')} ? ' st-smbc' :
+                                                (${#strings.containsIgnoreCase(e.key,'LATAM')} ? ' st-latam' :
+                                                (${#strings.containsIgnoreCase(e.key,'AWAITING')} ? ' st-await' :
+                                                (${#strings.containsIgnoreCase(e.key,'TO_BE_PERFORMED') || #strings.containsIgnoreCase(e.key,'DURING_EOL_CHECK')} ? ' st-eolcheck' :
+                                                (${#strings.containsIgnoreCase(e.key,'END_OF_LEASE')} ? ' st-eol' :
+                                                (${#strings.containsIgnoreCase(e.key,'CLOSED')} ? ' st-closed' : '')
+                                                ))))))">
+                                            OPEN
+                                        </div>
+                                    </td>
+                                    <td class="text-end fw-bold" th:text="${e.value}">0</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Filtros (a la derecha) -->
+                    <div class="col-12 col-lg-7" th:if="${items != null}">
+                        <div class="summary-card">
+                            <div class="summary-title mb-2">Filters</div>
+
+                            <form class="d-flex flex-wrap gap-2 align-items-center"
+                                  th:action="@{'/aircraft/' + ${msn} + '/groups/' + ${groupNumber} + '/oil/' + ${sequence}}"
+                                  method="get">
+
+                                <select class="form-select form-select-sm" name="status" style="min-width: 220px;"
+                                        th:if="${allStatuses != null}">
+                                    <option value="" th:selected="${status == null}">All statuses</option>
+                                    <option th:each="s : ${allStatuses}"
+                                            th:value="${s}"
+                                            th:selected="${status != null and s == status}"
+                                            th:text="${s}">
+                                        OPEN
+                                    </option>
+                                </select>
+
+                                <input class="form-control form-control-sm" type="text" name="q"
+                                       placeholder="Search reference/discrepancy" th:value="${q}"
+                                       style="min-width:260px;">
+
+                                <button class="btn btn-sm border-0 badge-soft" type="submit">Filter</button>
+
+                                <a class="btn btn-sm border-0 badge-soft"
+                                   th:href="@{'/aircraft/' + ${msn} + '/groups/' + ${groupNumber} + '/oil/' + ${sequence}}">
+                                    Clear
+                                </a>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ITEMS -->
+                <div th:if="${items != null}" class="mt-3">
+                    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
+                        <div class="fw-semibold">Items</div>
+                        <!-- (los filtros ahora están arriba a la derecha) -->
+                    </div>
+
+                    <!-- Horizontal scrollbar (no overlay, ocupa su propio espacio) -->
+                    <div id="tableScrollWrapOuter" class="table-xwrap-outer">
+
+                        <!-- Barra horizontal siempre visible -->
+                        <div id="stickyXBar" class="sticky-xbar">
+                            <div id="stickyXInner" class="sticky-xinner"></div>
+                        </div>
+
+                    <!-- TABLA ITEMS -->
+                    <div id="tableScrollWrap" class="table-xwrap">
+                        <table class="table table-sm table-excel align-middle" id="itemsTable">
+                            <thead>
+                            <tr>
+                                <th style="width: 90px;">Item</th>
+                                <th style="width: 260px;">Reference</th>
+                                <th style="min-width: 260px;">Status Reference / Revision</th>
+                                <th style="min-width: 320px;">LATAM Discrepancy</th>
+                                <th style="min-width: 260px;"
+                                    th:text="${aircraft.lessor != null && !aircraft.lessor.isEmpty()
+                                           ? aircraft.lessor + ' Comment'
+                                           : 'Lessor Comment'}">
+                                    Lessor Comment
+                                </th>
+
+                                <th style="min-width: 260px;">LATAM Feedback</th>
+                                <th style="min-width: 220px;">Resolution</th>
+
+                                <th style="width: 160px;">Status</th>
+                                <th style="width: 140px;">Raised By</th>
+                                <th style="width: 140px;">Date Raised</th>
+                                <th style="width: 140px;">Date Closed</th>
+                                <th style="width: 140px;">Closed By</th>
+                                <th style="width: 110px;">History</th>
+                                <th style="width: 180px;">Last Update</th>
+                            </tr>
+                            </thead>
+
+                            <tbody>
+                            <tr th:if="${items.isEmpty()}">
+                                <td class="muted" colspan="14">No items</td>
+                            </tr>
+
+                            <tr th:each="it : ${items}">
+                                <td class="text-center fw-bold" th:text="${it.displayCode}">1.1</td>
+
+                                <td style="min-width:260px;">
+                                    <div class="cell-readonly" th:text="${it.reference != null ? it.reference : ''}"></div>
+
+                                    <div class="mt-2"
+                                         th:if="${meRole != null and (meRole.name() == 'SOENAS_ADMIN' or meRole.name() == 'SOENAS_CONSULTANT')}">
+                                        <form th:action="@{'/oil/item/' + ${it.id} + '/send'}" method="post" class="d-flex flex-column gap-1">
+                                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                            <input type="hidden" name="msn" th:value="${msn}">
+                                            <input type="hidden" name="groupNumber" th:value="${groupNumber}">
+                                            <input type="hidden" name="sequence" th:value="${sequence}">
+                                            <input type="hidden" name="fieldName" value="reference">
+
+                                            <textarea class="form-control form-control-sm" name="value" rows="2" placeholder="Add reference..."></textarea>
+                                            <button class="btn btn-primary btn-send" type="submit">Send</button>
+                                        </form>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="cell-readonly" th:text="${it.statusReferenceRevision != null ? it.statusReferenceRevision : ''}"></div>
+
+                                    <div class="mt-2"
+                                         th:if="${meRole != null and (meRole.name() == 'SOENAS_ADMIN' or meRole.name() == 'SOENAS_CONSULTANT')}">
+                                        <form th:action="@{'/oil/item/' + ${it.id} + '/send'}" method="post" class="d-flex flex-column gap-1">
+                                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                            <input type="hidden" name="msn" th:value="${msn}">
+                                            <input type="hidden" name="groupNumber" th:value="${groupNumber}">
+                                            <input type="hidden" name="sequence" th:value="${sequence}">
+                                            <input type="hidden" name="fieldName" value="statusReferenceRevision">
+
+                                            <textarea class="form-control form-control-sm" name="value" rows="2" placeholder="Add status ref / revision..."></textarea>
+                                            <button class="btn btn-primary btn-send" type="submit">Send</button>
+                                        </form>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="cell-readonly" th:text="${it.latamDiscrepancy != null ? it.latamDiscrepancy : ''}"></div>
+
+                                    <div class="mt-2" th:if="${meRole.name() == 'SOENAS_ADMIN' or meRole.name() == 'SOENAS_CONSULTANT'}">
+                                        <form th:action="@{'/oil/item/' + ${it.id} + '/send'}" method="post" class="d-flex flex-column gap-1">
+                                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                            <input type="hidden" name="msn" th:value="${msn}">
+                                            <input type="hidden" name="groupNumber" th:value="${groupNumber}">
+                                            <input type="hidden" name="sequence" th:value="${sequence}">
+                                            <input type="hidden" name="fieldName" value="latamDiscrepancy">
+
+                                            <textarea class="form-control form-control-sm" name="value" rows="2" placeholder="Add note..."></textarea>
+                                            <button class="btn btn-primary btn-send" type="submit">Send</button>
+                                        </form>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="cell-readonly" th:text="${it.smbcComment != null ? it.smbcComment : ''}"></div>
+
+                                    <div class="mt-2" th:if="${meRole != null and meRole.name() == 'LESSOR'}">
+                                        <form th:action="@{'/oil/item/' + ${it.id} + '/send'}" method="post" class="d-flex flex-column gap-1">
+                                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                            <input type="hidden" name="msn" th:value="${msn}">
+                                            <input type="hidden" name="groupNumber" th:value="${groupNumber}">
+                                            <input type="hidden" name="sequence" th:value="${sequence}">
+                                            <input type="hidden" name="fieldName" value="smbcComment">
+
+                                            <textarea class="form-control form-control-sm" name="value" rows="2" placeholder="Add note..."></textarea>
+                                            <button class="btn btn-primary btn-send" type="submit">Send</button>
+                                        </form>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="cell-readonly" th:text="${it.latamFeedback != null ? it.latamFeedback : ''}"></div>
+
+                                    <div class="mt-2" th:if="${meRole != null and meRole.name() == 'SOENAS_ADMIN' or meRole.name() == 'SOENAS_CONSULTANT'}">
+                                        <form th:action="@{'/oil/item/' + ${it.id} + '/send'}" method="post" class="d-flex flex-column gap-1">
+                                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                            <input type="hidden" name="msn" th:value="${msn}">
+                                            <input type="hidden" name="groupNumber" th:value="${groupNumber}">
+                                            <input type="hidden" name="sequence" th:value="${sequence}">
+                                            <input type="hidden" name="fieldName" value="latamFeedback">
+
+                                            <textarea class="form-control form-control-sm" name="value" rows="2" placeholder="Add note..."></textarea>
+                                            <button class="btn btn-primary btn-send" type="submit">Send</button>
+                                        </form>
+                                    </div>
+                                </td>
+
+                                <td th:text="${it.resolution != null ? it.resolution : ''}"></td>
+
+                                <td class="text-center">
+                                    <form th:action="@{'/oil/item/' + ${it.id} + '/status'}" method="post" class="d-inline">
+                                        <input type="hidden" name="msn" th:value="${msn}">
+                                        <input type="hidden" name="groupNumber" th:value="${groupNumber}">
+                                        <input type="hidden" name="sequence" th:value="${sequence}">
+
+                                        <select name="status"
+                                                class="form-select form-select-sm"
+                                                style="min-width:140px;"
+                                                onchange="this.form.submit()">
+                                            <option th:each="s : ${allStatuses}"
+                                                    th:if="${!(meRole.name() == 'LESSOR' and (s.name() == 'CLOSED' or s.name() == 'END_OF_LEASE'))}"
+                                                    th:value="${s}"
+                                                    th:selected="${s == it.itemStatus}"
+                                                    th:text="${s}">
+                                            </option>
+                                        </select>
+                                    </form>
+                                </td>
+
+                                <td class="text-center" th:text="${it.raisedByInitial != null ? it.raisedByInitial : ''}">FD</td>
+
+                                <td class="text-center"
+                                    th:text="${it.dateRaised != null ? #temporals.format(it.dateRaised, 'dd-MMM-yy') : ''}">
+                                    31-Dec-25
+                                </td>
+
+                                <td class="text-center"
+                                    th:text="${it.dateClosed != null ? #temporals.format(it.dateClosed, 'dd-MMM-yy') : ''}">
+                                </td>
+
+                                <td class="text-center" th:text="${it.closedByInitial != null ? it.closedByInitial : ''}"></td>
+
+                                <td class="text-center">
+                                    <button type="button"
+                                            class="btn btn-sm border-0 badge-soft"
+                                            th:attr="onclick=|openHistory(${it.id}, '${it.displayCode}')|">
+                                        History
+                                    </button>
+                                </td>
+
+                                <td class="text-center muted">
+                                    <span th:text="${it.lastModifiedAt != null ? #temporals.format(it.lastModifiedAt, 'dd-MMM-yy HH:mm') : '—'}">—</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Barra Scroll Horizontal flotante -->
+                    <input id="floatingXRange" class="floating-xrange" type="range" min="0" value="0" step="1" style="display:none;">
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div class="modal fade" id="historyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content glass-card rounded-4">
+                <div class="modal-header border-0">
+                    <div>
+                        <div class="fw-bold">Item History</div>
+                        <div class="muted small" id="historyModalSubtitle">—</div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                            aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body pt-0">
+                    <div id="historyLoading" class="muted py-3">Loading...</div>
+
+                    <div class="table-responsive" id="historyTableWrap" style="display:none;">
+                        <table class="table table-sm table-excel align-middle">
+                            <thead>
+                            <tr>
+                                <th style="width: 190px;">Date</th>
+                                <th style="width: 140px;">Author</th>
+                                <th style="width: 180px;">Field</th>
+                                <th style="width: 140px;">Status</th>
+                                <th style="min-width: 260px;">Old</th>
+                                <th style="min-width: 260px;">New</th>
+                            </tr>
+                            </thead>
+                            <tbody id="historyTbody"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="historyEmpty" class="muted py-3" style="display:none;">
+                        No history for this item.
+                    </div>
+
+                    <div id="historyError" class="text-danger py-3" style="display:none;">
+                        Error loading history.
+                    </div>
+                </div>
+
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-sm border-0 badge-soft" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const labels = /*[[${statusCounts != null ? statusCounts.![key] : {}}]]*/ [];
+    const values = /*[[${statusCounts != null ? statusCounts.![value] : {}}]]*/ [];
+
+    function colorForStatus(lbl){
+      const s = (lbl || '').toString().toUpperCase().trim();
+      if (s.includes('NOT_CLOSED') || s.includes('NOT CLOSED')) return '#ff0000';
+      if (s === 'OPEN' || s.includes(' OPEN')) return '#ff9900';
+      if (s.includes('SMBC')) return '#ffff00';
+      if (s.includes('LATAM')) return '#5b8cff';
+      if (s.includes('AWAITING')) return '#ff4dff';
+      if (s.includes('EOL CHECK') || s.includes('DURING') || s.includes('TO_BE_PERFORMED')) return '#ffd966';
+      if (s.includes('END_OF_LEASE') || s.includes('END OF LEASE')) return '#7f00ff';
+      if (s === 'CLOSED' || s.includes('CLOSED')) return '#00b050';
+      return 'rgba(148,163,184,.9)';
+    }
+
+    const ctx = document.getElementById('wgChart');
+    if (ctx && Array.isArray(labels) && Array.isArray(values) && labels.length === values.length) {
+      const zipped = labels.map((l,i)=>({l, v: Number(values[i] ?? 0)})).filter(x => x.v > 0);
+      const L = zipped.map(x => x.l);
+      const V = zipped.map(x => x.v);
+      const C = L.map(colorForStatus);
+
+      if (L.length > 0) {
+        new Chart(ctx, {
+          type: 'doughnut',
+          data: { labels: L, datasets: [{ data: V, backgroundColor: C, borderWidth: 0 }] },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              tooltip: {
+                callbacks: {
+                  label: (context) => {
+                    const val = Number(context.raw || 0);
+                    const total = context.dataset.data.reduce((a,b)=>a+Number(b||0), 0);
+                    const pct = total > 0 ? (val * 100 / total) : 0;
+                    return `${context.label}: ${val} (${pct.toFixed(1)}%)`;
+                  }
+                }
+              },
+              legend: { position: 'right', labels: { color: 'rgba(255,255,255,.80)', boxWidth: 12 } }
+            },
+            cutout: '62%'
+          }
+        });
+      }
+    }
+    /*]]>*/
+</script>
+
+<script>
+    let historyModal;
+
+    function escapeHtml(s) {
+        if (s === null || s === undefined) return '';
+        return String(s)
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#039;');
+    }
+
+    function show(elId, yes) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.style.display = yes ? '' : 'none';
+    }
+
+    async function openHistory(itemId, displayCode) {
+        if (!historyModal) {
+            historyModal = new bootstrap.Modal(document.getElementById('historyModal'));
+        }
+
+        document.getElementById('historyModalSubtitle').textContent =
+            displayCode ? `Item ${displayCode} (ID ${itemId})` : `Item ID ${itemId}`;
+
+        show('historyLoading', true);
+        show('historyTableWrap', false);
+        show('historyEmpty', false);
+        show('historyError', false);
+        document.getElementById('historyTbody').innerHTML = '';
+
+        historyModal.show();
+
+        try {
+            const res = await fetch(`/oil/item/${itemId}/history`, { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+            const data = await res.json();
+            show('historyLoading', false);
+
+            if (!Array.isArray(data) || data.length === 0) {
+                show('historyEmpty', true);
+                return;
+            }
+
+            const rowsHtml = data.map(h => {
+                const createdAt = escapeHtml(h.createdAt || '');
+                const author = escapeHtml(h.author || '-');
+                const fieldName = escapeHtml(h.fieldName || '');
+                const messageStatus = escapeHtml(h.messageStatus || '');
+                const oldValue = escapeHtml(h.oldValue || '');
+                const newValue = escapeHtml(h.newValue || '');
+
+                return `
+                    <tr>
+                        <td class="text-center muted">${createdAt}</td>
+                        <td class="text-center">${author}</td>
+                        <td class="text-center"><span class="pill">${fieldName}</span></td>
+                        <td class="text-center">${messageStatus}</td>
+                        <td><div class="cell-readonly">${oldValue}</div></td>
+                        <td><div class="cell-readonly">${newValue}</div></td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('historyTbody').innerHTML = rowsHtml;
+            show('historyTableWrap', true);
+
+        } catch (e) {
+            console.error(e);
+            show('historyLoading', false);
+            show('historyError', true);
+        }
+    }
+</script>
+
+    <script>
+        (() => {
+          const wrap  = document.getElementById('tableScrollWrap');
+          const table = document.getElementById('itemsTable');
+          const bar   = document.getElementById('stickyXBar');
+          const inner = document.getElementById('stickyXInner');
+
+          if (!wrap || !table || !bar || !inner) return;
+
+          let lock = false;
+
+          function refreshWidth(){
+            inner.style.width = table.scrollWidth + 'px';
+            const maxScroll = Math.max(0, table.scrollWidth - wrap.clientWidth);
+            bar.style.display = maxScroll > 2 ? 'block' : 'none';
+          }
+
+          // barra → tabla
+          bar.addEventListener('scroll', () => {
+            if (lock) return;
+            lock = true;
+            wrap.scrollLeft = bar.scrollLeft;
+            lock = false;
+          }, { passive:true });
+
+          // tabla → barra
+          wrap.addEventListener('scroll', () => {
+            if (lock) return;
+            lock = true;
+            bar.scrollLeft = wrap.scrollLeft;
+            lock = false;
+          }, { passive:true });
+
+          const ro = new ResizeObserver(refreshWidth);
+          ro.observe(wrap);
+          ro.observe(table);
+
+          window.addEventListener('load', refreshWidth);
+          window.addEventListener('resize', refreshWidth);
+
+          refreshWidth();
+        })();
+    </script>
+
+
+
+<script th:src="@{/webjars/bootstrap/5.3.2/js/bootstrap.bundle.min.js}"></script>
+
+</body>
+</html>

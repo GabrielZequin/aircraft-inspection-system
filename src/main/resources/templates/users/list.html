@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>User Administration</title>
+
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.2/css/bootstrap.min.css}">
+
+    <style>
+        :root{
+          --glass: rgba(17, 25, 40, 0.55);
+          --glass2: rgba(17, 25, 40, 0.35);
+          --stroke: rgba(255,255,255,.08);
+          --txt: rgba(255,255,255,.92);
+          --muted: rgba(255,255,255,.6);
+          --bg0: #070b14;
+          --bg1: #0b1220;
+          --excelGrid: rgba(255,255,255,.10);
+        }
+
+        body{
+          min-height:100vh;
+          color: var(--txt);
+          background:
+            radial-gradient(1000px 600px at 30% 10%, rgba(34,211,238,.15), transparent 60%),
+            radial-gradient(900px 500px at 80% 40%, rgba(59,130,246,.12), transparent 55%),
+            linear-gradient(180deg, var(--bg1) 0%, var(--bg0) 100%);
+        }
+
+        .topbar{
+          position: sticky; top:0; z-index: 10;
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+          background: rgba(7, 11, 20, .55);
+          border-bottom: 1px solid var(--stroke);
+        }
+
+        .glass-card{
+          background: var(--glass);
+          border: 1px solid var(--stroke);
+          box-shadow: 0 18px 50px rgba(0,0,0,.35);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+        }
+
+        .glass-soft{
+          background: var(--glass2);
+          border: 1px solid var(--stroke);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+        }
+
+        .muted{ color: var(--muted); }
+
+        .badge-soft{
+          border: 1px solid var(--stroke);
+          background: rgba(255,255,255,.06);
+          color: rgba(255,255,255,.85);
+        }
+
+        .btn-cyan{
+          background: rgba(34,211,238,.18);
+          border: 1px solid rgba(34,211,238,.35);
+          color: #e6fdff;
+        }
+        .btn-cyan:hover{
+          background: rgba(34,211,238,.26);
+          border-color: rgba(34,211,238,.5);
+          color: #ffffff;
+        }
+
+        .search-input{
+          background: rgba(2,6,23,.35);
+          border: 1px solid var(--stroke);
+          color: var(--txt);
+        }
+        .search-input::placeholder{ color: rgba(255,255,255,.45); }
+
+        /* ===== Tabla estilo Excel ===== */
+        .table-wrap{
+          overflow-x: auto;
+          border-radius: 14px;
+        }
+
+        .table-excel{
+          --bs-table-bg: transparent;
+          --bs-table-color: rgba(255,255,255,.92);
+          margin-bottom: 0;
+          border-collapse: separate;
+          border-spacing: 0;
+          font-size: 12px;
+        }
+
+        .table-excel thead th{
+          border: 1px solid rgba(0,0,0,.35);
+          font-size: 10px;
+          text-transform: uppercase;
+          letter-spacing: .07em;
+          padding: 10px 10px;
+          vertical-align: middle;
+          text-align: left;
+          white-space: nowrap;
+          background: rgba(2,6,23,.55);
+          color: rgba(255,255,255,.90);
+        }
+
+        .table-excel tbody td{
+          border-top: 1px solid var(--excelGrid) !important;
+          border-left: 1px solid var(--excelGrid) !important;
+          padding: 10px 10px;
+          color: rgba(255,255,255,.90);
+          vertical-align: middle;
+          background: rgba(0,0,0,.05);
+          white-space: nowrap;
+        }
+
+        .table-excel tbody td:last-child{
+          border-right: 1px solid var(--excelGrid) !important;
+        }
+        .table-excel tbody tr:last-child td{
+          border-bottom: 1px solid var(--excelGrid) !important;
+        }
+        .table-excel tbody tr:hover td{
+          background: rgba(255,255,255,.03);
+        }
+
+        .pill{
+          font-size: 11px;
+          padding: 2px 10px;
+          border-radius: 999px;
+          border: 1px solid var(--stroke);
+          background: rgba(255,255,255,.06);
+          white-space: nowrap;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .pill-dot{
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          display: inline-block;
+          background: rgba(148,163,184,.9);
+          box-shadow: 0 0 0 2px rgba(0,0,0,.25) inset;
+        }
+        .dot-on{  background: #34d399; }
+        .dot-off{ background: #f87171; }
+
+        /* ===== Role pills con colores ===== */
+        .role-pill{
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 5px 10px;
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 800;
+          letter-spacing: .03em;
+          border: 1px solid rgba(255,255,255,.10);
+          background: rgba(255,255,255,.06);
+          color: rgba(255,255,255,.92);
+          text-transform: uppercase;
+        }
+        .role-pill .pill-dot{ width: 7px; height: 7px; box-shadow: none; }
+
+        .rp-admin{
+          background: rgba(34,211,238,.18);
+          border-color: rgba(34,211,238,.35);
+          color: #e6fdff;
+        }
+        .rp-admin .pill-dot{ background: #22d3ee; }
+
+        .rp-consultant{
+          background: rgba(59,130,246,.18);
+          border-color: rgba(59,130,246,.35);
+          color: #eaf2ff;
+        }
+        .rp-consultant .pill-dot{ background: #3b82f6; }
+
+        .rp-lessor{
+          background: rgba(168,85,247,.16);
+          border-color: rgba(168,85,247,.35);
+          color: #f4eaff;
+        }
+        .rp-lessor .pill-dot{ background: #a855f7; }
+
+        .rp-lessee{
+          background: rgba(16,185,129,.14);
+          border-color: rgba(16,185,129,.35);
+          color: #eafff6;
+        }
+        .rp-lessee .pill-dot{ background: #10b981; }
+
+        .title{
+          letter-spacing: .10em;
+          text-transform: uppercase;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+    <div class="container-fluid py-3">
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+                <div class="glass-card rounded-3 d-flex align-items-center justify-content-center"
+                     style="width:42px;height:42px;">
+                    👤
+                </div>
+                <div>
+                    <div class="fw-bold">USER ADMINISTRATION</div>
+                    <div class="small muted">Manage accounts, roles and access</div>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <a th:href="@{/aircraft}" class="btn btn-sm border-0 badge-soft">← Back</a>
+
+                <a th:href="@{/users/new}"
+                   class="btn btn-sm btn-cyan"
+                   th:if="${meRole != null and meRole.name() == 'SOENAS_ADMIN'}">
+                    + New User
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid py-4">
+    <div class="text-center mb-4">
+        <h1 class="display-6 mb-2 title">USER MANAGEMENT</h1>
+        <div class="muted small">Create, edit and enable/disable system users</div>
+    </div>
+
+    <div class="container" style="max-width: 1080px;">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div>
+                <div class="fw-semibold">Users</div>
+                <div class="muted small">Search by username or role</div>
+            </div>
+
+            <div class="glass-soft rounded-3 px-3 py-2" style="min-width: 320px;">
+                <input id="searchBox"
+                       class="form-control form-control-sm search-input"
+                       type="text"
+                       placeholder="Search by username or role..."
+                       onkeyup="filterRows()">
+            </div>
+        </div>
+
+        <div class="glass-card rounded-4 p-3">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="fw-semibold">User List</div>
+                <div class="pill muted">
+                    <span class="pill-dot"></span>
+                    <span th:text="${users != null ? (#lists.size(users) + ' users') : '—'}">—</span>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="table table-sm table-excel align-middle" id="usersTable">
+                    <thead>
+                    <tr>
+                        <th style="min-width: 240px;">Username</th>
+                        <th style="min-width: 260px;">Role</th>
+                        <th style="width: 160px; text-align:center;">Enabled</th>
+                        <th style="width: 160px; text-align:center;">Actions</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    <tr th:if="${users == null or #lists.isEmpty(users)}">
+                        <td colspan="4" class="muted">No users found.</td>
+                    </tr>
+
+                    <tr th:each="u : ${users}"
+                        th:attr="data-username=${u.username},data-role=${u.role}">
+                        <td class="fw-semibold" th:text="${u.username}">pm</td>
+
+                        <td>
+              <span class="role-pill"
+                    th:text="${u.role}"
+                    th:classappend="
+                      ${u.role != null and u.role.name() == 'SOENAS_ADMIN'} ? ' rp-admin' :
+                      (${u.role != null and u.role.name() == 'SOENAS_CONSULTANT'} ? ' rp-consultant' :
+                      (${u.role != null and u.role.name() == 'LESSOR'} ? ' rp-lessor' :
+                      (${u.role != null and u.role.name() == 'LESSEE'} ? ' rp-lessee' : '')))
+                    ">
+                <span class="pill-dot"></span>
+                ROLE
+              </span>
+                        </td>
+
+                        <td class="text-center">
+              <span class="pill">
+                <span class="pill-dot" th:classappend="${u.enabled} ? ' dot-on' : ' dot-off'"></span>
+                <span th:text="${u.enabled} ? 'Enabled' : 'Disabled'">Enabled</span>
+              </span>
+                        </td>
+
+                        <td class="text-center">
+                            <a class="btn btn-sm border-0 badge-soft"
+                               th:href="@{'/users/' + ${u.id} + '/edit'}"
+                               th:if="${meRole != null and meRole.name() == 'SOENAS_ADMIN'}">
+                                Edit
+                            </a>
+
+                            <form th:action="@{'/users/' + ${u.id} + '/delete'}"
+                                  method="post"
+                                  onsubmit="return confirm('Delete user ' + [[${u.username}]] + '?');">
+
+                                <input type="hidden" th:if="${_csrf != null}"
+                                       th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                                <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+                            </form>
+
+                            <span class="muted small"
+                                  th:if="${meRole == null or meRole.name() != 'SOENAS_ADMIN'}">
+                —
+              </span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="muted small mt-3">
+                Tip: Only <b>SOENAS_ADMIN</b> can create or edit users.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function filterRows(){
+      const q = (document.getElementById('searchBox').value || '').toLowerCase().trim();
+      const table = document.getElementById('usersTable');
+      if(!table) return;
+
+      const rows = table.querySelectorAll('tbody tr[data-username]');
+      rows.forEach(tr => {
+        const username = (tr.getAttribute('data-username') || '').toLowerCase();
+        const role = (tr.getAttribute('data-role') || '').toLowerCase();
+        tr.style.display = (username.includes(q) || role.includes(q)) ? '' : 'none';
+      });
+    }
+</script>
+
+<script>
+    (() => {
+      const wrap  = document.getElementById('tableScrollWrap');
+      const table = document.getElementById('itemsTable');
+      const bar   = document.getElementById('stickyXBar');
+      const inner = document.getElementById('stickyXInner');
+
+      if (!wrap || !table || !bar || !inner) return;
+
+      let lock = false;
+
+      function refreshWidth(){
+        inner.style.width = table.scrollWidth + 'px';
+        const maxScroll = Math.max(0, table.scrollWidth - wrap.clientWidth);
+        bar.style.display = maxScroll > 2 ? 'block' : 'none';
+      }
+
+      // barra → tabla
+      bar.addEventListener('scroll', () => {
+        if (lock) return;
+        lock = true;
+        wrap.scrollLeft = bar.scrollLeft;
+        lock = false;
+      }, { passive:true });
+
+      // tabla → barra
+      wrap.addEventListener('scroll', () => {
+        if (lock) return;
+        lock = true;
+        bar.scrollLeft = wrap.scrollLeft;
+        lock = false;
+      }, { passive:true });
+
+      const ro = new ResizeObserver(refreshWidth);
+      ro.observe(wrap);
+      ro.observe(table);
+
+      window.addEventListener('load', refreshWidth);
+      window.addEventListener('resize', refreshWidth);
+
+      refreshWidth();
+    })();
+</script>
+
+
+</body>
+</html>

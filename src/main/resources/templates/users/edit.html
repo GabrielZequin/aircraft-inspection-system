@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit User</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.2/css/bootstrap.min.css}">
+
+    <style>
+        :root{
+          --glass: rgba(17,25,40,.55);
+          --stroke: rgba(255,255,255,.08);
+          --txt: rgba(255,255,255,.92);
+          --muted: rgba(255,255,255,.6);
+        }
+        body{
+          min-height:100vh;
+          color: var(--txt);
+          background:
+            radial-gradient(1000px 600px at 30% 10%, rgba(34,211,238,.15), transparent 60%),
+            radial-gradient(900px 500px at 80% 40%, rgba(59,130,246,.12), transparent 55%),
+            linear-gradient(180deg,#0b1220 0%,#070b14 100%);
+        }
+        .topbar{
+          position: sticky; top:0;
+          backdrop-filter: blur(14px);
+          background: rgba(7,11,20,.55);
+          border-bottom:1px solid var(--stroke);
+          z-index: 10;
+        }
+        .glass-card{
+          background: var(--glass);
+          border:1px solid var(--stroke);
+          box-shadow: 0 18px 50px rgba(0,0,0,.35);
+          backdrop-filter: blur(14px);
+        }
+        .muted{ color: var(--muted); }
+        .badge-soft{
+          border:1px solid var(--stroke);
+          background: rgba(255,255,255,.06);
+          color: rgba(255,255,255,.85);
+        }
+        .btn-cyan{
+          background: rgba(34,211,238,.18);
+          border:1px solid rgba(34,211,238,.35);
+          color:#e6fdff;
+        }
+        .btn-cyan:hover{ background: rgba(34,211,238,.3); }
+        .btn-danger-soft{
+          background: rgba(239,68,68,.14);
+          border:1px solid rgba(239,68,68,.35);
+          color: rgba(255,255,255,.92);
+        }
+        .btn-danger-soft:hover{ background: rgba(239,68,68,.22); }
+        .form-control, .form-select{
+          background: rgba(2,6,23,.35);
+          border:1px solid var(--stroke);
+          color: var(--txt);
+        }
+        .form-control::placeholder{ color: rgba(255,255,255,.45); }
+        .help{
+          font-size: 12px;
+          color: rgba(255,255,255,.65);
+        }
+        .divider{
+          height: 1px;
+          background: rgba(255,255,255,.08);
+          margin: 14px 0;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- Topbar -->
+<div class="topbar">
+    <div class="container-fluid py-3 d-flex justify-content-between align-items-center">
+        <div>
+            <div class="fw-bold">USER ADMINISTRATION</div>
+            <div class="small muted">Edit user settings</div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="/users" class="btn btn-sm badge-soft">← Back</a>
+        </div>
+    </div>
+</div>
+
+<div class="container py-5" style="max-width:560px;">
+    <div class="glass-card rounded-4 p-4">
+
+        <div class="d-flex justify-content-between align-items-start gap-3">
+            <div>
+                <h5 class="mb-1">Edit user</h5>
+                <div class="muted small">
+                    Update username, role, enabled/disabled and optionally change password.
+                </div>
+            </div>
+
+            <span class="badge badge-soft rounded-pill"
+                  th:text="'ID: ' + ${user.id}">ID</span>
+        </div>
+
+        <div class="divider"></div>
+
+        <form th:action="@{/users/{id}(id=${user.id})}" method="post">
+            <input type="hidden" th:if="${_csrf != null}"
+                   th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+            <!-- Username -->
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input name="username" class="form-control"
+                       th:value="${user.username}" required>
+            </div>
+
+            <!-- Role -->
+            <div class="mb-3">
+                <label class="form-label">Role</label>
+                <select name="role" class="form-select" required>
+                    <option th:each="r : ${roles}"
+                            th:value="${r}"
+                            th:selected="${r == user.role}"
+                            th:text="${r}">
+                    </option>
+                </select>
+            </div>
+
+            <!-- Enabled -->
+            <div class="mb-3">
+                <label class="form-label">Enabled</label>
+                <select name="enabled" class="form-select" required>
+                    <option th:value="true" th:selected="${user.enabled}">true</option>
+                    <option th:value="false" th:selected="${!user.enabled}">false</option>
+                </select>
+                <div class="help mt-1">If disabled, the user will not be able to login.</div>
+            </div>
+
+            <!-- Password -->
+            <div class="mb-4">
+                <label class="form-label">New password (optional)</label>
+                <input name="rawPassword" type="password" class="form-control"
+                       placeholder="Leave empty to keep current password">
+                <div class="help mt-1">Only updates if you type something.</div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="/users" class="btn btn-sm badge-soft">Cancel</a>
+                <button class="btn btn-sm btn-cyan">Save changes</button>
+            </div>
+        </form>
+
+    </div>
+</div>
+
+</body>
+</html>

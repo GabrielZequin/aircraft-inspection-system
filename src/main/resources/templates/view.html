@@ -1,0 +1,274 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>OIL</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.2/css/bootstrap.min.css}">
+    <style>
+        textarea { min-height: 110px; }
+        th { font-size: 12px; }
+    </style>
+</head>
+<body class="container-fluid mt-3">
+
+<div class="d-flex justify-content-between align-items-center">
+    <div>
+        <h4 th:text="'MSN ' + ${msn} + ' | Group ' + ${groupNumber} + ' | OIL ' + ${oil.workGroup.number} + '.' + ${oil.sequence}"></h4>
+        <div class="text-muted" th:text="'Last modified: ' + ${oil.lastModifiedAt} + ' by ' + (${oil.lastModifiedBy} != null ? ${oil.lastModifiedBy.username} : '-')"></div>
+    </div>
+
+    <!-- Status selector con regla: LESSOR no puede CLOSED ni END_OF_LEASE -->
+    <form th:action="@{'/oil/' + ${oil.id} + '/status'}" method="post" class="d-flex gap-2 align-items-center">
+        <input type="hidden" name="msn" th:value="${msn}">
+        <input type="hidden" name="groupNumber" th:value="${groupNumber}">
+        <input type="hidden" name="sequence" th:value="${sequence}">
+
+        <select class="form-select" name="status" style="width:360px">
+            <option th:each="st : ${allStatuses}"
+                    th:value="${st}"
+                    th:selected="${st} == ${oil.status}"
+                    th:if="${!(meRole.name() == 'LESSOR' and (st.name() == 'CLOSED' or st.name() == 'END_OF_LEASE'))}"
+                    th:text="${st}">
+            </option>
+        </select>
+
+        <button class="btn btn-dark" type="submit">Update Status</button>
+    </form>
+</div>
+
+<hr/>
+
+<table class="table table-bordered table-sm align-middle">
+    <thead class="table-dark">
+    <tr>
+        <th style="width:60px">Item</th>
+        <th style="width:180px">Reference</th>
+        <th style="width:200px">Status Reference / Revision</th>
+        <th style="width:150px">Status</th>
+        <th>LATAM Discrepancy</th>
+        <th>SMBC Comment</th>
+        <th>LATAM Feedback</th>
+        <th>Resolution</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    <tr th:each="it : ${items}" th:attr="id=${'item-' + it.id}"
+        th:with="rowLocked=${it.itemStatus.name() == 'CLOSED' or it.itemStatus.name() == 'END_OF_LEASE'}"
+        th:classappend="${rowLocked} ? 'table-secondary' : ''">
+
+        <!-- 1) Item number -->
+        <td th:text="${it.itemNumber}"></td>
+
+        <!-- 2) Reference -->
+        <td>
+            <form th:action="@{'/oil/item/' + ${it.id} + '/field'}" method="post">
+                <input type="hidden" name="msn" th:value="${msn}">
+                <input type="hidden" name="groupNumber" th:value="${groupNumber}">
+                <input type="hidden" name="sequence" th:value="${sequence}">
+                <input type="hidden" name="fieldName" value="reference">
+
+                <textarea class="form-control" name="value"
+                          th:text="${it.reference}"
+                          th:disabled="${rowLocked or locksMap[it.id + ':reference']}"></textarea>
+
+                <div class="d-flex gap-2 mt-1" th:if="${!locksMap[it.id + ':reference']}">
+                    <button class="btn btn-sm btn-secondary" type="submit" name="action" value="draft">Save</button>
+                    <button class="btn btn-sm btn-primary" type="submit" name="action" value="send">Send</button>
+                </div>
+
+                <div th:if="${locksMap[it.id + ':reference']}">
+                    <span class="badge bg-success">SENT</span>
+                </div>
+
+                <div class="d-flex gap-2 mt-1" th:if="${!(rowLocked or locksMap[it.id + ':reference'])}">
+                    ...
+                </div>
+                <div th:if="${rowLocked}">
+                    <span class="badge bg-dark">ITEM CLOSED</span>
+                </div>
+            </form>
+        </td>
+
+        <!-- 3) Status Reference / Revision -->
+        <td>
+            <form th:action="@{'/oil/item/' + ${it.id} + '/field'}" method="post">
+                <input type="hidden" name="msn" th:value="${msn}">
+                <input type="hidden" name="groupNumber" th:value="${groupNumber}">
+                <input type="hidden" name="sequence" th:value="${sequence}">
+                <input type="hidden" name="fieldName" value="statusReferenceRevision">
+
+                <textarea class="form-control" name="value"
+                          th:text="${it.statusReferenceRevision}"
+                          th:disabled="${rowLocked or locksMap[it.id + ':reference']}"></textarea>
+
+                <div class="d-flex gap-2 mt-1" th:if="${!locksMap[it.id + ':statusReferenceRevision']}">
+                    <button class="btn btn-sm btn-secondary" type="submit" name="action" value="draft">Save</button>
+                    <button class="btn btn-sm btn-primary" type="submit" name="action" value="send">Send</button>
+                </div>
+
+                <div th:if="${locksMap[it.id + ':statusReferenceRevision']}">
+                    <span class="badge bg-success">SENT</span>
+                </div>
+
+                <div class="d-flex gap-2 mt-1" th:if="${!(rowLocked or locksMap[it.id + ':reference'])}">
+                    ...
+                </div>
+                <div th:if="${rowLocked}">
+                    <span class="badge bg-dark">ITEM CLOSED</span>
+                </div>
+            </form>
+        </td>
+
+        <!-- 4) Status -->
+        <td>
+            <form th:action="@{'/oil/item/' + ${it.id} + '/status'}" method="post">
+                <input type="hidden" name="msn" th:value="${msn}">
+                <input type="hidden" name="groupNumber" th:value="${groupNumber}">
+                <input type="hidden" name="sequence" th:value="${sequence}">
+
+                <select class="form-select form-select-sm" name="status">
+                    <option th:each="st : ${T(com.aircraftcontrol.model.OilItemStatus).values()}"
+                            th:value="${st}"
+                            th:selected="${st} == ${it.itemStatus}"
+                            th:if="${!(meRole.name() == 'LESSOR' and (st.name() == 'CLOSED' or st.name() == 'END_OF_LEASE'))}"
+                            th:text="${st}">
+                    </option>
+                </select>
+
+                <button class="btn btn-sm btn-dark mt-1" type="submit">Set</button>
+            </form>
+        </td>
+
+        <!-- 5) LATAM Discrepancy -->
+        <td>
+            <form th:action="@{'/oil/item/' + ${it.id} + '/field'}" method="post">
+                <input type="hidden" name="msn" th:value="${msn}">
+                <input type="hidden" name="groupNumber" th:value="${groupNumber}">
+                <input type="hidden" name="sequence" th:value="${sequence}">
+                <input type="hidden" name="fieldName" value="latamDiscrepancy">
+
+                <textarea class="form-control" name="value"
+                          th:text="${it.latamDiscrepancy}"
+                          th:disabled="${rowLocked or locksMap[it.id + ':reference']}"></textarea>
+
+                <div class="d-flex gap-2 mt-1" th:if="${!locksMap[it.id + ':latamDiscrepancy']}">
+                    <button class="btn btn-sm btn-secondary" type="submit" name="action" value="draft">Save</button>
+                    <button class="btn btn-sm btn-primary" type="submit" name="action" value="send">Send</button>
+                </div>
+
+                <div th:if="${locksMap[it.id + ':latamDiscrepancy']}">
+                    <span class="badge bg-success">SENT</span>
+                </div>
+
+                <div class="d-flex gap-2 mt-1" th:if="${!(rowLocked or locksMap[it.id + ':reference'])}">
+                    ...
+                </div>
+                <div th:if="${rowLocked}">
+                    <span class="badge bg-dark">ITEM CLOSED</span>
+                </div>
+            </form>
+        </td>
+
+        <!-- 6) SMBC Comment -->
+        <td>
+            <th:block th:with="locked=${locksMap[it.id + ':smbcComment']}">
+
+                <form th:action="@{'/oil/item/' + ${it.id} + '/field'}" method="post">
+                    <input type="hidden" name="msn" th:value="${msn}">
+                    <input type="hidden" name="groupNumber" th:value="${groupNumber}">
+                    <input type="hidden" name="sequence" th:value="${sequence}">
+                    <input type="hidden" name="fieldName" value="smbcComment">
+
+                    <textarea class="form-control" name="value"
+                              th:text="${it.smbcComment}"
+                              th:disabled="${rowLocked or locksMap[it.id + ':reference']}"></textarea>
+
+                    <div class="d-flex gap-2 mt-1" th:if="${!(rowLocked or locked)}">
+                        <button class="btn btn-sm btn-secondary" type="submit" name="action" value="draft">Save</button>
+                        <button class="btn btn-sm btn-primary" type="submit" name="action" value="send">Send</button>
+                    </div>
+
+                    <div th:if="${rowLocked}">
+                        <span class="badge bg-dark">ITEM CLOSED</span>
+                    </div>
+
+                    <div th:if="${!rowLocked and locked}">
+                        <span class="badge bg-success">SENT</span>
+                    </div>
+
+                </form>
+            </th:block>
+        </td>
+
+
+        <!-- 7) LATAM Feedback -->
+        <td>
+            <th:block th:with="locked=${locksMap[it.id + ':latamFeedback']}">
+
+                <form th:action="@{'/oil/item/' + ${it.id} + '/field'}" method="post">
+                    <input type="hidden" name="msn" th:value="${msn}">
+                    <input type="hidden" name="groupNumber" th:value="${groupNumber}">
+                    <input type="hidden" name="sequence" th:value="${sequence}">
+                    <input type="hidden" name="fieldName" value="latamFeedback">
+
+                    <textarea class="form-control" name="value"
+                              th:text="${it.latamFeedback}"
+                              th:disabled="${rowLocked or locksMap[it.id + ':reference']}"></textarea>
+
+                    <div class="d-flex gap-2 mt-1" th:if="${!(rowLocked or locked)}">
+                        <button class="btn btn-sm btn-secondary" type="submit" name="action" value="draft">Save</button>
+                        <button class="btn btn-sm btn-primary" type="submit" name="action" value="send">Send</button>
+                    </div>
+
+                    <div th:if="${rowLocked}">
+                        <span class="badge bg-dark">ITEM CLOSED</span>
+                    </div>
+
+                    <div th:if="${!rowLocked and locked}">
+                        <span class="badge bg-success">SENT</span>
+                    </div>
+
+                </form>
+            </th:block>
+        </td>
+
+
+        <!-- 8) Resolution -->
+        <td>
+            <th:block th:with="locked=${locksMap[it.id + ':resolution']}">
+
+                <form th:action="@{'/oil/item/' + ${it.id} + '/field'}" method="post">
+                    <input type="hidden" name="msn" th:value="${msn}">
+                    <input type="hidden" name="groupNumber" th:value="${groupNumber}">
+                    <input type="hidden" name="sequence" th:value="${sequence}">
+                    <input type="hidden" name="fieldName" value="resolution">
+
+                    <textarea class="form-control" name="value"
+                              th:text="${it.resolution}"
+                              th:disabled="${rowLocked or locksMap[it.id + ':reference']}"></textarea>
+
+                    <div class="d-flex gap-2 mt-1" th:if="${!(rowLocked or locked)}">
+                        <button class="btn btn-sm btn-secondary" type="submit" name="action" value="draft">Save</button>
+                        <button class="btn btn-sm btn-primary" type="submit" name="action" value="send">Send</button>
+                    </div>
+
+                    <div th:if="${rowLocked}">
+                        <span class="badge bg-dark">ITEM CLOSED</span>
+                    </div>
+
+                    <div th:if="${!rowLocked and locked}">
+                        <span class="badge bg-success">SENT</span>
+                    </div>
+
+                </form>
+            </th:block>
+        </td>
+
+
+    </tr>
+    </tbody>
+
+</table>
+
+</body>
+</html>

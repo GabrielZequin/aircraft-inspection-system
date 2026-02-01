@@ -1,0 +1,43 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Work Group</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.2/css/bootstrap.min.css}">
+</head>
+<body class="container mt-4">
+
+<div class="d-flex justify-content-between align-items-center">
+    <h3 th:text="'MSN ' + ${msn} + ' - Group ' + ${groupNumber}"></h3>
+
+    <form th:action="@{'/aircraft/' + ${msn} + '/groups/' + ${groupNumber} + '/oil/new'}" method="post" class="d-flex gap-2">
+        <input type="number" name="initialItems" value="10" min="1" class="form-control" style="width:120px">
+        <button class="btn btn-primary" type="submit">New OIL</button>
+    </form>
+</div>
+
+<hr/>
+
+<table class="table table-bordered table-sm">
+    <thead>
+    <tr>
+        <th>OIL</th>
+        <th>Status</th>
+        <th>Last Modified</th>
+        <th>By</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="o : ${oils}">
+        <td>
+            <a th:href="@{'/aircraft/' + ${msn} + '/groups/' + ${groupNumber} + '/oil/' + ${o.sequence}}"
+               th:text="${o.workGroup.number} + '.' + ${o.sequence}"></a>
+        </td>
+        <td th:text="${o.status}"></td>
+        <td th:text="${o.lastModifiedAt}"></td>
+        <td th:text="${o.lastModifiedBy != null ? o.lastModifiedBy.username : '-'}"></td>
+    </tr>
+    </tbody>
+</table>
+
+</body>
+</html>

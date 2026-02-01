@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fleet Management</title>
+
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.2/css/bootstrap.min.css}">
+
+    <style>
+        :root{
+            --glass: rgba(17, 25, 40, 0.55);
+            --glass2: rgba(17, 25, 40, 0.35);
+            --stroke: rgba(255,255,255,.08);
+            --txt: rgba(255,255,255,.92);
+            --muted: rgba(255,255,255,.6);
+        }
+        body{
+            min-height:100vh;
+            color: var(--txt);
+            background:
+                radial-gradient(1000px 600px at 30% 10%, rgba(34,211,238,.15), transparent 60%),
+                radial-gradient(900px 500px at 80% 40%, rgba(59,130,246,.12), transparent 55%),
+                linear-gradient(180deg, #0b1220 0%, #070b14 100%);
+        }
+        .topbar{
+            position: sticky; top:0; z-index: 10;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            background: rgba(7, 11, 20, .55);
+            border-bottom: 1px solid var(--stroke);
+        }
+        .glass-card{
+            background: var(--glass);
+            border: 1px solid var(--stroke);
+            box-shadow: 0 18px 50px rgba(0,0,0,.35);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+        .glass-soft{
+            background: var(--glass2);
+            border: 1px solid var(--stroke);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+        .muted{ color: var(--muted); }
+        .badge-soft{
+            border: 1px solid var(--stroke);
+            background: rgba(255,255,255,.06);
+            color: rgba(255,255,255,.85);
+        }
+        .progress-wrap{
+            height: 10px;
+            background: rgba(148,163,184,.18);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .progress-barx{
+            height: 100%;
+            border-radius: 999px;
+            transition: width .6s ease;
+        }
+        .btn-cyan{
+            background: rgba(34,211,238,.18);
+            border: 1px solid rgba(34,211,238,.35);
+            color: #e6fdff;
+        }
+        .btn-cyan:hover{
+            background: rgba(34,211,238,.26);
+            border-color: rgba(34,211,238,.5);
+            color: #ffffff;
+        }
+        .search-input{
+            background: rgba(2,6,23,.35);
+            border: 1px solid var(--stroke);
+            color: var(--txt);
+        }
+        .search-input::placeholder{ color: rgba(255,255,255,.45); }
+    </style>
+</head>
+
+<body>
+
+<div class="topbar">
+    <div class="container-fluid py-3">
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+                <div class="glass-card rounded-3 d-flex align-items-center justify-content-center" style="width:42px;height:42px;">
+                    ✈️
+                </div>
+                <div>
+                    <div class="fw-bold">AIRCRAFT VERIFICATION</div>
+                    <div class="small muted">Aircraft Control System</div>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2"
+                 th:if="${meRole != null and meRole.name() == 'SOENAS_ADMIN'}">
+
+                <a th:href="@{/aircraft/new}" class="btn btn-sm btn-cyan">
+                    + New Aircraft
+                </a>
+                <a th:if="${meRole != null and meRole.name() == 'SOENAS_ADMIN'}"
+                   th:href="@{/users}"
+                   class="btn btn-sm border-0 badge-soft">
+                    User Administration
+                </a>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid py-4">
+    <div class="text-center mb-4">
+        <h1 class="display-6 mb-2">FLEET MANAGEMENT</h1>
+        <div class="muted small">
+            Comprehensive management of aircraft verification and compliance..
+        </div>
+    </div>
+
+    <div class="container" style="max-width: 1080px;">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <div>
+                <div class="fw-semibold">Aircraft Fleet</div>
+                <div class="muted small">Select an aircraft to view the verification progress</div>
+            </div>
+
+            <div class="glass-soft rounded-3 px-3 py-2" style="min-width: 320px;">
+                <input id="searchBox" class="form-control form-control-sm search-input"
+                       type="text" placeholder="Search by MSN or registration..." onkeyup="filterCards()">
+            </div>
+        </div>
+
+        <div class="d-grid gap-3" id="cardsWrap">
+            <a class="text-decoration-none"
+               th:each="a : ${aircraftList}"
+               th:href="@{'/aircraft/' + ${a.msn}}"
+               th:attr="data-msn=${a.msn},data-reg=${a.currentRegistry}"
+            >
+                <div class="glass-card rounded-4 p-3">
+                    <div class="d-flex align-items-center justify-content-between gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="glass-soft rounded-3 d-flex align-items-center justify-content-center"
+                                 style="width:46px;height:46px;">
+                                ✈️
+                            </div>
+                            <div>
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <div class="fw-bold" th:text="'MSN ' + ${a.msn}">MSN</div>
+                                    <span class="badge badge-soft rounded-pill"
+                                          th:text="${a.currentRegistry} ?: '—'">LV-XXX</span>
+                                </div>
+
+                                <div class="muted small mt-1">
+                                    <span th:text="${a.aircraftType} ?: '—'">A320-200</span>
+                                    <span class="mx-2">•</span>
+                                    <span th:text="${a.lessee} ?: '—'">Lessee</span>
+                                    <span class="mx-2">•</span>
+                                    <span th:text="'Lessor: ' + (${a.lessor} ?: '—')">Lessor</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-end" style="min-width: 260px;">
+                            <div class="muted small">PROGRESS</div>
+
+                            <div class="d-flex align-items-center justify-content-end gap-2 mt-1">
+                                <div class="progress-wrap flex-grow-1" style="max-width: 160px;">
+                                    <div class="progress-barx"
+                                         th:with="p=${a.progressPercent}"
+                                         th:style="'width:' + ${p} + '%; background:' +
+                                          (${p} == 100 ? 'linear-gradient(90deg,#10b981,#34d399)' :
+                                           (${p} >= 50 ? 'linear-gradient(90deg,#f59e0b,#fbbf24)' :
+                                                         'linear-gradient(90deg,#ef4444,#f87171)'))">
+                                    </div>
+                                </div>
+
+                                <div class="fw-bold"
+                                     th:with="p=${a.progressPercent}"
+                                     th:text="${p} + '%'">0%</div>
+                            </div>
+
+                            <div class="muted small mt-1"
+                                 th:text="${a.closedItems} + ' / ' + ${a.totalItems}">0 / 0</div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+    function filterCards(){
+        const q = (document.getElementById('searchBox').value || '').toLowerCase();
+        const wrap = document.getElementById('cardsWrap');
+        const cards = wrap.querySelectorAll('a[data-msn]');
+        cards.forEach(a => {
+            const msn = (a.getAttribute('data-msn') || '').toLowerCase();
+            const reg = (a.getAttribute('data-reg') || '').toLowerCase();
+            a.style.display = (msn.includes(q) || reg.includes(q)) ? '' : 'none';
+        });
+    }
+</script>
+
+</body>
+</html>

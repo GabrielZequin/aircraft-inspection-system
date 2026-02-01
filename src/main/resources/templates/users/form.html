@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>New User</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.2/css/bootstrap.min.css}">
+
+    <style>
+        :root{
+          --glass: rgba(17,25,40,.55);
+          --stroke: rgba(255,255,255,.08);
+          --txt: rgba(255,255,255,.92);
+          --muted: rgba(255,255,255,.6);
+        }
+        body{
+          min-height:100vh;
+          color: var(--txt);
+          background:
+            radial-gradient(1000px 600px at 30% 10%, rgba(34,211,238,.15), transparent 60%),
+            radial-gradient(900px 500px at 80% 40%, rgba(59,130,246,.12), transparent 55%),
+            linear-gradient(180deg,#0b1220 0%,#070b14 100%);
+        }
+        .topbar{
+          position: sticky; top:0;
+          backdrop-filter: blur(14px);
+          background: rgba(7,11,20,.55);
+          border-bottom:1px solid var(--stroke);
+        }
+        .glass-card{
+          background: var(--glass);
+          border:1px solid var(--stroke);
+          backdrop-filter: blur(14px);
+        }
+        .muted{ color: var(--muted); }
+        .badge-soft{
+          border:1px solid var(--stroke);
+          background: rgba(255,255,255,.06);
+          color: rgba(255,255,255,.85);
+        }
+        .btn-cyan{
+          background: rgba(34,211,238,.18);
+          border:1px solid rgba(34,211,238,.35);
+          color:#e6fdff;
+        }
+        .btn-cyan:hover{
+          background: rgba(34,211,238,.3);
+        }
+        .form-control, .form-select{
+          background: rgba(2,6,23,.35);
+          border:1px solid var(--stroke);
+          color: var(--txt);
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- Topbar -->
+<div class="topbar">
+    <div class="container-fluid py-3 d-flex justify-content-between align-items-center">
+        <div class="fw-bold">USER ADMINISTRATION</div>
+        <a href="/users" class="btn btn-sm badge-soft">← Back</a>
+    </div>
+</div>
+
+<!-- Form -->
+<div class="container py-5" style="max-width:520px;">
+    <div class="glass-card rounded-4 p-4">
+
+        <h5 class="mb-3">Create new user</h5>
+        <div class="muted small mb-4">Define username, role and password</div>
+
+        <form th:action="@{/users}" method="post" th:object="${user}">
+
+            <input type="hidden" th:if="${_csrf != null}"
+                   th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+            <!-- Username -->
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input th:field="*{username}" class="form-control" required>
+            </div>
+
+            <!-- Role -->
+            <div class="mb-3">
+                <label class="form-label">Role</label>
+                <select th:field="*{role}" class="form-select" required>
+                    <option th:each="r : ${roles}"
+                            th:value="${r}"
+                            th:text="${r}">
+                    </option>
+                </select>
+            </div>
+
+            <!-- Password -->
+            <div class="mb-4">
+                <label class="form-label">Password</label>
+                <input name="rawPassword" type="password"
+                       class="form-control" required>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="/users" class="btn btn-sm badge-soft">Cancel</a>
+                <button class="btn btn-sm btn-cyan">Save User</button>
+            </div>
+        </form>
+
+    </div>
+</div>
+
+</body>
+</html>

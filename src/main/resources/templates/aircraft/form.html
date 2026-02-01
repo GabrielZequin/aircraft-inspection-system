@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>New Aircraft</title>
+
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.2/css/bootstrap.min.css}">
+
+    <style>
+        :root{
+            --glass: rgba(17, 25, 40, 0.55);
+            --glass2: rgba(17, 25, 40, 0.35);
+            --stroke: rgba(255,255,255,.08);
+            --txt: rgba(255,255,255,.92);
+            --muted: rgba(255,255,255,.6);
+        }
+
+        body{
+            min-height:100vh;
+            color: var(--txt);
+            background:
+                radial-gradient(1000px 600px at 30% 10%, rgba(34,211,238,.15), transparent 60%),
+                radial-gradient(900px 500px at 80% 40%, rgba(59,130,246,.12), transparent 55%),
+                linear-gradient(180deg, #0b1220 0%, #070b14 100%);
+        }
+
+        .topbar{
+            position: sticky; top:0; z-index: 10;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            background: rgba(7, 11, 20, .55);
+            border-bottom: 1px solid var(--stroke);
+        }
+
+        .glass-card{
+            background: var(--glass);
+            border: 1px solid var(--stroke);
+            box-shadow: 0 18px 50px rgba(0,0,0,.35);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .glass-soft{
+            background: var(--glass2);
+            border: 1px solid var(--stroke);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .muted{ color: var(--muted); }
+
+        .badge-soft{
+            border: 1px solid var(--stroke);
+            background: rgba(255,255,255,.06);
+            color: rgba(255,255,255,.85);
+        }
+
+        .btn-cyan{
+            background: rgba(34,211,238,.18);
+            border: 1px solid rgba(34,211,238,.35);
+            color: #e6fdff;
+        }
+        .btn-cyan:hover{
+            background: rgba(34,211,238,.26);
+            border-color: rgba(34,211,238,.5);
+            color: #ffffff;
+        }
+
+        /* Inputs dark */
+        .form-label{
+            color: rgba(255,255,255,.78);
+            font-size: .85rem;
+        }
+        .form-control, .form-select{
+            background: rgba(2,6,23,.35);
+            border: 1px solid var(--stroke);
+            color: var(--txt);
+        }
+        .form-control::placeholder{ color: rgba(255,255,255,.45); }
+        .form-control:focus, .form-select:focus{
+            box-shadow: 0 0 0 .2rem rgba(34,211,238,.15);
+            border-color: rgba(34,211,238,.45);
+            background: rgba(2,6,23,.45);
+            color: var(--txt);
+        }
+
+        /* Makes date icon visible in dark input (Chrome/Edge) */
+        input[type="date"]{
+            color-scheme: dark;
+        }
+
+        .divider{
+            border-top: 1px solid rgba(255,255,255,.10);
+            margin: 18px 0;
+        }
+
+        .page-title{
+            letter-spacing: .10em;
+            text-transform: uppercase;
+            font-weight: 400;
+        }
+
+        .hint{
+            font-size: .9rem;
+            color: rgba(255,255,255,.55);
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+    <div class="container-fluid py-3">
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+                <div class="glass-card rounded-3 d-flex align-items-center justify-content-center"
+                     style="width:42px;height:42px;">
+                    ✈️
+                </div>
+                <div>
+                    <div class="fw-bold">AIRCRAFT VERIFICATION</div>
+                    <div class="small muted">Aircraft Control System</div>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <a th:href="@{/aircraft}" class="btn btn-sm border-0 badge-soft">← Back</a>
+
+                <!-- Si querés mostrar user admin también acá (como Fleet) -->
+                <a th:if="${meRole != null and meRole.name() == 'SOENAS_ADMIN'}"
+                   th:href="@{/users}"
+                   class="btn btn-sm border-0 badge-soft">
+                    User Administration
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid py-4">
+
+    <div class="text-center mb-4">
+        <h1 class="display-6 mb-2 page-title">Create Aircraft</h1>
+        <div class="hint">Register a new aircraft and initialize its inspection project</div>
+    </div>
+
+    <div class="container" style="max-width: 980px;">
+        <div class="glass-card rounded-4 p-4">
+
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div>
+                    <div class="fw-semibold">New Aircraft</div>
+                    <div class="muted small">Fill out the details below</div>
+                </div>
+
+                <span class="badge badge-soft rounded-pill">MSN required</span>
+            </div>
+
+            <form th:action="@{/aircraft}" th:object="${aircraft}" method="post">
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label">MSN *</label>
+                        <input type="text" class="form-control" th:field="*{msn}" required
+                               placeholder="e.g. MSN2002">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Aircraft Type</label>
+                        <input type="text" class="form-control" th:field="*{aircraftType}"
+                               placeholder="e.g. A320-200">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">DOM</label>
+                        <input type="date" class="form-control" th:field="*{dom}">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Current Registry</label>
+                        <input type="text" class="form-control" th:field="*{currentRegistry}"
+                               placeholder="e.g. LV-GQA">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Future Registry</label>
+                        <input type="text" class="form-control" th:field="*{futureRegistry}"
+                               placeholder="Optional">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Lessor</label>
+                        <input type="text" class="form-control" th:field="*{lessor}"
+                               placeholder="e.g. ACME Leasing Ltd">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Lessee</label>
+                        <input type="text" class="form-control" th:field="*{lessee}"
+                               placeholder="e.g. SOENAS Airlines">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">TSN</label>
+                        <input type="number" step="1" min="0" class="form-control" th:field="*{tsn}"
+                               placeholder="e.g. 13520">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">CSN</label>
+                        <input type="number" step="1" min="0" class="form-control" th:field="*{csn}"
+                               placeholder="e.g. 8920">
+                    </div>
+
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a th:href="@{/aircraft}" class="btn btn-sm border-0 badge-soft">Cancel</a>
+                    <button type="submit" class="btn btn-sm btn-cyan">Save Aircraft</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>
